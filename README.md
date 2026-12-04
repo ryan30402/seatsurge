@@ -8,6 +8,8 @@ create events and watch sales. Underneath, the system is designed so that overse
 impossible, retries are harmless, and losing Redis or Kafka degrades the service instead
 of breaking it.
 
+https://github.com/user-attachments/assets/5fd83435-333f-4b85-b3f4-c010048b3946
+
 ```mermaid
 flowchart LR
     B["Browser<br/>React SPA"] -->|"/api"| N[nginx]
