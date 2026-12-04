@@ -76,10 +76,13 @@ services:
       DB_HOST: postgres
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
-      # Development secrets, fine for a laptop. Real deployments inject their own (deploy/k8s).
-      JWT_SECRET: local-compose-secret-please-change-0123456789
-      PAYMENT_WEBHOOK_SECRET: local-compose-webhook-secret
+      # Only matters for a UI served from another origin, such as the Vite dev server.
+      # Requests through the bundled nginx are same-origin wherever the stack is hosted.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      # Development secrets, fine for a laptop. On any shared host, set both in a .env file
+      # next to this one; Kubernetes deployments inject their own (deploy/k8s).
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-please-change-0123456789}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-compose-webhook-secret}
       # Set to "false" before a load test: every virtual user shares one IP address.
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
     ports:

@@ -45,7 +45,7 @@ flowchart LR
 | Data | PostgreSQL 17, Redis 7, Apache Kafka 3.9 (KRaft) |
 | Frontend | React 19, TypeScript, Vite, TanStack Query, React Router |
 | Tests | JUnit, AssertJ, MockMvc, Testcontainers, Awaitility · Vitest, Testing Library · k6 |
-| Delivery | Docker (multi-stage, layered jar), Docker Compose, nginx, GitHub Actions, Kubernetes manifests |
+| Delivery | Docker (multi-stage, layered jar), Docker Compose, nginx, GitHub Actions, Kubernetes manifests; run on Google Compute Engine |
 | Observability | Spring Boot Actuator, Micrometer, Prometheus, Grafana |
 
 ## Run it
@@ -73,6 +73,26 @@ Two accounts and three events are created on first start:
 Try this: open the same event in two browser windows, select a seat in one, hold it, and
 watch it change in the other without a refresh. Then let the five-minute clock run out,
 or pay with the test provider.
+
+### Run it on a cloud VM
+
+The same Compose file runs on a single VM. The project has been run this way on Google
+Compute Engine: an `e2-standard-2` instance with no public address, Cloud NAT for outbound
+downloads, and an IAP tunnel to reach the app.
+
+```bash
+# on the VM, with Docker installed
+git clone https://github.com/ryan30402/seatsurge.git && cd seatsurge
+printf 'JWT_SECRET=%s\nPAYMENT_WEBHOOK_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+sudo docker compose up -d --build
+
+# on your machine: forward a local port to the app, then open http://localhost:3300
+gcloud compute ssh INSTANCE --zone=ZONE --tunnel-through-iap -- -N -L 3300:localhost:3000
+```
+
+Compose reads the two secrets from `.env`; the values in `docker-compose.yml` are
+development defaults. The demo accounts have published passwords, so keep the stack off
+public addresses. The tunnel above does that.
 
 ### Develop
 

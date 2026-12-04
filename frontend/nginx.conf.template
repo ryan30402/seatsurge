@@ -20,12 +20,18 @@ server {
     location /api/ {
         proxy_pass http://${API_UPSTREAM};
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        # Pass the host exactly as the browser sent it, port included. The backend compares it
+        # with the Origin header to recognise same-origin requests, so the app works on any
+        # host and port without that address being listed in CORS_ALLOWED_ORIGINS.
+        proxy_set_header Host $http_host;
         proxy_set_header Connection "";
         # Lets the backend see the real client address (used for per-IP rate limiting).
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        # Relayed only when a TLS-terminating proxy in front of nginx set it. Sent on every
+        # request, it would make the backend assume the scheme's default port instead of
+        # the one in the Host header.
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
 
         # Server-Sent Events: pass each event through as it is written instead of
         # buffering the response, and keep the long-lived connection open.
