@@ -110,6 +110,27 @@ make loadtest                                        # 300 buyers rush 200 seats
 make verify                                          # SQL proof that nothing was oversold
 ```
 
+Results from five consecutive runs on a MacBook (one backend instance, rate limiting off,
+mock payments, k6 on the same machine). In each run, 1,000 buyers send 10,000 hold
+requests for 500 seats. Run 1 started right after `docker compose up`, so the JVM was
+still cold.
+
+| Run | Median | p95 | Max | Unexpected responses | Oversold seats |
+|---|---|---|---|---|---|
+| 1 (cold start) | 55.7 ms | 462 ms | 1.36 s | 0 | 0 |
+| 2 | 5.3 ms | 225 ms | 1.02 s | 0 | 0 |
+| 3 | 3.1 ms | 168 ms | 0.50 s | 0 | 0 |
+| 4 | 3.2 ms | 187 ms | 0.46 s | 0 | 0 |
+| 5 | 2.5 ms | 189 ms | 1.04 s | 0 | 0 |
+
+`make verify` reported zero violations on all 9 checks after these runs. The numbers are
+timings for this scenario on a laptop, not a throughput benchmark. To run the same
+scenario:
+
+```bash
+k6 run -e BUYERS=1000 -e ATTEMPTS=10 -e ROWS=20 -e SEATS_PER_ROW=25 loadtest/on-sale-rush.js
+```
+
 ## Layout
 
 ```
