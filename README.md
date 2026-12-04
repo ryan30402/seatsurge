@@ -32,6 +32,7 @@ flowchart LR
 | **Expiry** | A reaper returns abandoned carts to sale. It runs on every instance with no leader election (`FOR UPDATE SKIP LOCKED`). |
 | **Events out** | Transactional outbox → Kafka. State change and event commit together; consumers de-duplicate, so each event takes effect exactly once. |
 | **Live seat map** | Server-Sent Events, fanned out across instances with Redis pub/sub. |
+| **Ticket finder** | Pick a party size and get one listing per row with that many seats together, ordered by price or by closeness to the stage, with an optional price limit. Pointing at a listing shows its seats on the map. |
 | **Waiting room** | For high-demand events buyers queue in a Redis sorted set and are admitted at a fixed rate. |
 | **Rate limiting** | Distributed token bucket (Redis Lua) per account or IP. |
 | **Operations** | Health probes, Prometheus metrics, a Grafana dashboard, JSON logs with a request id, graceful shutdown. |

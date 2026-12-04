@@ -7,13 +7,30 @@ import type { QueueStatus, Seat, SeatMap as SeatMapData } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Notice } from '../components/Notice';
 import { SeatLegend, SeatMap } from '../components/SeatMap';
+import { TicketFinder } from '../components/TicketFinder';
 import { useNow } from '../hooks/useCountdown';
 import { useSeatStream, type StreamState } from '../hooks/useSeatStream';
 import { formatDayAndTime, formatMoney, pluralize, seatLabel } from '../lib/format';
+import {
+  arrangeListings,
+  buildListings,
+  matchingListing,
+  priceSteps,
+  type Listing,
+  type ListingSort,
+} from '../lib/listings';
 import { describeError, isDefiniteAnswer } from '../lib/messages';
-import { applySeatUpdate, groupSeats, reconcileSelection, selectionTotal, toggleSeat } from '../lib/seatMap';
+import {
+  applySeatUpdate,
+  countByStatus,
+  groupSeats,
+  reconcileSelection,
+  selectionTotal,
+  toggleSeat,
+} from '../lib/seatMap';
 
 const NO_SEATS: Seat[] = [];
+const NO_IDS: number[] = [];
 
 export function EventPage() {
   const { eventId = '' } = useParams();
@@ -42,6 +59,11 @@ export function EventPage() {
 
   const [picked, setPicked] = useState<number[]>([]);
   const [hint, setHint] = useState<string | null>(null);
+  // What the ticket finder is asked for: party size, ordering and a price limit.
+  const [quantity, setQuantity] = useState(2);
+  const [sort, setSort] = useState<ListingSort>('price');
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [previewIds, setPreviewIds] = useState<number[]>(NO_IDS);
   // One key per purchase attempt; see the hold mutation for when it is replaced.
   const [attemptKey, setAttemptKey] = useState(() => newIdempotencyKey());
 
@@ -50,6 +72,17 @@ export function EventPage() {
   // Derived on every render from live data, so a seat someone else takes drops out of
   // the cart without any effect or extra state to keep in sync.
   const { kept, lost } = useMemo(() => reconcileSelection(picked, seats), [picked, seats]);
+
+  const maxSeats = event.data?.maxTicketsPerOrder ?? 1;
+  const party = Math.min(quantity, maxSeats);
+  // Listings are derived from the same live seat data as the map, so a row disappears
+  // from the list the moment its last block of neighbouring seats is taken.
+  const steps = useMemo(() => priceSteps(sections), [sections]);
+  const listings = useMemo(
+    () => arrangeListings(buildListings(sections, party), sort, maxPrice),
+    [sections, party, sort, maxPrice],
+  );
+  const selectedListing = useMemo(() => matchingListing(listings, kept), [listings, kept]);
 
   const needsLine = event.data?.waitingRoomEnabled === true;
   const queueKey = ['queue', eventId, user?.id ?? null];
@@ -101,14 +134,28 @@ export function EventPage() {
   const salesOpen = details.status === 'ON_SALE' && salesStart <= now && now < showStart;
   const admitted = !needsLine || queue.data?.state === 'ADMITTED';
   const canPick = salesOpen && admitted;
-  const maxSeats = details.maxTicketsPerOrder;
+  const seatsLeft = countByStatus(seats).AVAILABLE;
+  const lowestPrice = steps[0];
+
+  function changeSelection(next: number[], nextHint: string | null) {
+    setPicked(next);
+    // A different set of seats is a different purchase attempt.
+    setAttemptKey(newIdempotencyKey());
+    setHint(nextHint);
+    hold.reset();
+  }
 
   function handleToggle(seat: Seat) {
     const result = toggleSeat(kept, seat, maxSeats);
-    setPicked(result.selected);
-    setAttemptKey(newIdempotencyKey());
-    setHint(result.kind === 'limit' ? `You can buy up to ${maxSeats} seats in one order.` : null);
-    hold.reset();
+    changeSelection(result.selected, result.kind === 'limit' ? `You can buy up to ${maxSeats} seats in one order.` : null);
+  }
+
+  function handleListing(listing: Listing) {
+    changeSelection(
+      listing.seats.map((seat) => seat.id),
+      null,
+    );
+    setPreviewIds(NO_IDS);
   }
 
   const keptSeats = seats.filter((seat) => kept.includes(seat.id));
@@ -124,6 +171,27 @@ export function EventPage() {
           <time dateTime={details.startsAt}>{formatDayAndTime(details.startsAt)}</time>
         </p>
       </header>
+
+      {seatMap.data && (
+        <ul className="facts" aria-label="Ticket availability">
+          {lowestPrice !== undefined && (
+            <li>
+              <strong>{formatMoney(lowestPrice)}</strong>
+              <span>lowest price</span>
+            </li>
+          )}
+          <li>
+            <strong>{seatsLeft}</strong>
+            <span>
+              of {seats.length} {seats.length === 1 ? 'seat' : 'seats'} left
+            </span>
+          </li>
+          <li>
+            <strong>{maxSeats}</strong>
+            <span>tickets per order at most</span>
+          </li>
+        </ul>
+      )}
 
       {!salesOpen && (
         <Notice tone="info">
@@ -150,68 +218,100 @@ export function EventPage() {
           </div>
           {seatMap.isPending && <p className="quiet">Loading the seat map…</p>}
           {seatMap.isError && <Notice tone="error">{describeError(seatMap.error)}</Notice>}
-          <SeatMap sections={sections} selectedIds={kept} onToggle={handleToggle} readOnly={!canPick} />
+          <SeatMap
+            sections={sections}
+            selectedIds={kept}
+            onToggle={handleToggle}
+            readOnly={!canPick}
+            previewIds={previewIds}
+            maxPriceCents={maxPrice}
+          />
         </div>
 
-        <aside className="cart" aria-label="Your seats">
-          <h2 className="cart__title">Your seats</h2>
-          {keptSeats.length === 0 ? (
-            <p className="quiet">
-              {canPick
-                ? `Pick up to ${maxSeats} seats on the map.`
-                : 'You can pick seats once sales are open and it is your turn.'}
+        <div className="picker__side" data-picked={kept.length > 0 ? '' : undefined}>
+          {seatMap.data && (
+            <TicketFinder
+              listings={listings}
+              quantity={party}
+              maxQuantity={maxSeats}
+              onQuantity={setQuantity}
+              sort={sort}
+              onSort={setSort}
+              priceSteps={steps}
+              maxPriceCents={maxPrice}
+              onMaxPrice={setMaxPrice}
+              selectedKey={selectedListing?.key ?? null}
+              onSelect={handleListing}
+              onPreview={(listing) => setPreviewIds(listing ? listing.seats.map((seat) => seat.id) : NO_IDS)}
+              disabled={!canPick}
+            />
+          )}
+
+          <aside className="cart" aria-label="Your seats">
+            <h2 className="cart__title">Your seats</h2>
+            {keptSeats.length === 0 ? (
+              <p className="quiet">
+                {canPick
+                  ? `Choose a row from the list, or pick up to ${maxSeats} seats on the map.`
+                  : 'You can pick seats once sales are open and it is your turn.'}
+              </p>
+            ) : (
+              <ul className="cart__list">
+                {keptSeats.map((seat) => (
+                  <li key={seat.id}>
+                    <span>{seatLabel(seat)}</span>
+                    <span className="cart__price">{formatMoney(seat.priceCents)}</span>
+                    <button
+                      type="button"
+                      className="cart__remove"
+                      aria-label={`Remove ${seatLabel(seat)}`}
+                      onClick={() => handleToggle(seat)}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {keptSeats.length > 0 && (
+              <button type="button" className="cart__reset" onClick={() => changeSelection([], null)}>
+                Choose different seats
+              </button>
+            )}
+
+            {lost.length > 0 && (
+              <Notice tone="error">
+                {lost.map(seatLabel).join('; ')} {lost.length === 1 ? 'was' : 'were'} just taken by someone else.
+              </Notice>
+            )}
+            {hint && <Notice tone="info">{hint}</Notice>}
+            {hold.isError && (
+              <Notice tone="error">
+                {describeError(hold.error)} {holdFailedOnExistingOrder && <Link to="/orders">Open my orders</Link>}
+              </Notice>
+            )}
+
+            <p className="cart__total">
+              <span>Total</span>
+              <strong>{formatMoney(selectionTotal(kept, seats))}</strong>
             </p>
-          ) : (
-            <ul className="cart__list">
-              {keptSeats.map((seat) => (
-                <li key={seat.id}>
-                  <span>{seatLabel(seat)}</span>
-                  <span className="cart__price">{formatMoney(seat.priceCents)}</span>
-                  <button
-                    type="button"
-                    className="cart__remove"
-                    aria-label={`Remove ${seatLabel(seat)}`}
-                    onClick={() => handleToggle(seat)}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {lost.length > 0 && (
-            <Notice tone="error">
-              {lost.map(seatLabel).join('; ')} {lost.length === 1 ? 'was' : 'were'} just taken by someone else.
-            </Notice>
-          )}
-          {hint && <Notice tone="info">{hint}</Notice>}
-          {hold.isError && (
-            <Notice tone="error">
-              {describeError(hold.error)} {holdFailedOnExistingOrder && <Link to="/orders">Open my orders</Link>}
-            </Notice>
-          )}
-
-          <p className="cart__total">
-            <span>Total</span>
-            <strong>{formatMoney(selectionTotal(kept, seats))}</strong>
-          </p>
-          {user ? (
-            <button
-              type="button"
-              className="button button--primary button--block"
-              disabled={kept.length === 0 || !canPick || hold.isPending}
-              onClick={() => hold.mutate()}
-            >
-              {hold.isPending ? 'Holding…' : kept.length === 0 ? 'Hold seats' : `Hold ${pluralize(kept.length, 'seat')}`}
-            </button>
-          ) : (
-            <Link className="button button--primary button--block" to="/sign-in" state={{ from: location.pathname }}>
-              Sign in to hold seats
-            </Link>
-          )}
-          <p className="quiet small">Holding keeps the seats yours for five minutes while you pay.</p>
-        </aside>
+            {user ? (
+              <button
+                type="button"
+                className="button button--primary button--block"
+                disabled={kept.length === 0 || !canPick || hold.isPending}
+                onClick={() => hold.mutate()}
+              >
+                {hold.isPending ? 'Holding…' : kept.length === 0 ? 'Hold seats' : `Hold ${pluralize(kept.length, 'seat')}`}
+              </button>
+            ) : (
+              <Link className="button button--primary button--block" to="/sign-in" state={{ from: location.pathname }}>
+                Sign in to hold seats
+              </Link>
+            )}
+            <p className="quiet small">Holding keeps the seats yours for five minutes while you pay.</p>
+          </aside>
+        </div>
       </div>
     </>
   );

@@ -8,6 +8,10 @@ interface SeatMapProps {
   onToggle: (seat: Seat) => void;
   /** Read-only: the map still shows live availability, but nothing can be picked. */
   readOnly?: boolean;
+  /** Seats to point out without selecting them, e.g. the listing under the pointer. */
+  previewIds?: number[];
+  /** Sections whose cheapest seat costs more than this are dimmed. */
+  maxPriceCents?: number | null;
 }
 
 type SeatState = 'selected' | 'available' | 'held' | 'sold';
@@ -19,14 +23,29 @@ const STATE_WORDS: Record<SeatState, string> = {
   sold: 'sold',
 };
 
-export function SeatMap({ sections, selectedIds, onToggle, readOnly = false }: SeatMapProps) {
+const NO_IDS: number[] = [];
+
+export function SeatMap({
+  sections,
+  selectedIds,
+  onToggle,
+  readOnly = false,
+  previewIds = NO_IDS,
+  maxPriceCents = null,
+}: SeatMapProps) {
   const selected = new Set(selectedIds);
+  const previewed = new Set(previewIds);
 
   return (
     <div className="seatmap">
       <div className="seatmap__stage">Stage</div>
       {sections.map((section) => (
-        <section className="seatmap__section" key={section.name} aria-label={`${section.name} section`}>
+        <section
+          className="seatmap__section"
+          key={section.name}
+          aria-label={`${section.name} section`}
+          data-muted={maxPriceCents !== null && section.priceCents > maxPriceCents ? '' : undefined}
+        >
           <header className="seatmap__section-head">
             <h3>{section.name}</h3>
             <p>
@@ -50,6 +69,8 @@ export function SeatMap({ sections, selectedIds, onToggle, readOnly = false }: S
                       type="button"
                       className="seat"
                       data-state={state}
+                      data-preview={previewed.has(seat.id) ? '' : undefined}
+                      title={`Row ${seat.row}, seat ${seat.number}: ${formatMoney(seat.priceCents)}`}
                       aria-pressed={state === 'selected'}
                       aria-label={`Row ${seat.row}, seat ${seat.number}, ${formatMoney(seat.priceCents)}, ${STATE_WORDS[state]}`}
                       disabled={inert}
