@@ -18,6 +18,3 @@ frontend/coverage/
 .env.*
 !.env.example
 deploy/k8s/secret.yaml
-
-# Personal study notes: kept locally, not in the repo
-docs/TECH_GUIDE.zh-TW.md
