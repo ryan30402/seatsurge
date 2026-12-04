@@ -1,0 +1,149 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seatsurge-backend
+  labels:
+    app: seatsurge-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: seatsurge-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Never drop below full capacity during a deploy; bring one new pod up first.
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: seatsurge-backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      # Longer than Spring's graceful-shutdown timeout (20s) plus the preStop pause.
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        # Matches the fixed UID created in backend/Dockerfile.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        # Spread replicas over nodes so one node failure cannot take the service down.
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: seatsurge-backend
+      containers:
+        - name: backend
+          image: seatsurge-backend
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: seatsurge-backend
+            - secretRef:
+                name: seatsurge-backend
+          resources:
+            requests:
+              cpu: 500m
+              memory: 768Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # Tomcat needs a scratch directory; everything else on disk is read-only.
+            - name: tmp
+              mountPath: /tmp
+          # Three probes, three different questions.
+          # startup:   has the JVM finished booting? (gives slow starts time without loosening liveness)
+          # liveness:  is the process stuck beyond repair? If so, restart it.
+          # readiness: can it serve traffic right now (database reachable)? If not, stop routing to it.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              # Keep serving for a moment after SIGTERM is scheduled, so load balancers
+              # have time to notice the pod is leaving before connections are refused.
+              sleep:
+                seconds: 5
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seatsurge-backend
+spec:
+  selector:
+    app: seatsurge-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: seatsurge-backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: seatsurge-backend
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+  behavior:
+    scaleUp:
+      # An on-sale spike arrives in seconds; react immediately.
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      # ...but do not shed capacity during a lull in the middle of one.
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: seatsurge-backend
+spec:
+  # Node drains and cluster upgrades may take down at most one replica at a time.
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: seatsurge-backend

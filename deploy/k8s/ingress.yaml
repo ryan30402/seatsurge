@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: seatsurge
+  annotations:
+    # Server-Sent Events: do not buffer the stream, and keep idle connections open.
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - tickets.example.com
+      secretName: seatsurge-tls
+  rules:
+    - host: tickets.example.com
+      http:
+        paths:
+          # The API is routed straight to the backend; everything else is the single-page app.
+          # /actuator is deliberately not exposed: metrics are scraped inside the cluster.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: seatsurge-backend
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: seatsurge-frontend
+                port:
+                  name: http

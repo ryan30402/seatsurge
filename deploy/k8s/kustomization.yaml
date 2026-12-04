@@ -1,0 +1,23 @@
+# kubectl apply -k deploy/k8s
+#
+# PostgreSQL, Redis and Kafka are expected to be managed services (RDS, ElastiCache,
+# MSK or their equivalents); their addresses go in configmap.yaml. The Secret is
+# created separately so that no secret value ever lives in Git: see secret.example.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: seatsurge
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - backend.yaml
+  - frontend.yaml
+  - ingress.yaml
+
+images:
+  - name: seatsurge-backend
+    newName: ghcr.io/your-org/seatsurge-backend
+    newTag: "0.1.0"
+  - name: seatsurge-frontend
+    newName: ghcr.io/your-org/seatsurge-frontend
+    newTag: "0.1.0"

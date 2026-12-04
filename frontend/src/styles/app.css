@@ -1,0 +1,972 @@
+/*
+ * SeatSurge styles.
+ *
+ * One typeface, Archivo, used at two widths: condensed and heavy for anything that
+ * behaves like a gig poster (titles, the hold clock), normal width for reading.
+ * Colour follows the room: cool house-light paper, ink, one marquee blue for actions,
+ * and an amber spotlight reserved for what is yours (picked seats, your clock).
+ */
+
+:root {
+  --ink: #171a3a;
+  --ink-soft: #565b82;
+  --paper: #eceef7;
+  --stock: #ffffff;
+  --marquee: #3b32f5;
+  --marquee-deep: #2a22c9;
+  --spot: #ffb627;
+  --curtain: #cf2340;
+  --mist: #c5c9e0;
+  --mist-soft: #dfe2f0;
+  --go: #0b8a5f;
+
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-lede: 1.125rem;
+  --text-h3: 1.5rem;
+  --text-h2: 2.25rem;
+
+  --radius: 6px;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --measure: 62ch;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--marquee-deep);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marquee);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- shell ---------------------------------------------------------------- */
+
+.shell {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 var(--space-3) var(--space-5);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  padding: var(--space-1) var(--space-2);
+  background: var(--ink);
+  color: var(--stock);
+  border-radius: var(--radius);
+}
+
+.skip-link:focus {
+  top: var(--space-1);
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.wordmark {
+  font-stretch: 68%;
+  font-weight: 900;
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.masthead__nav {
+  display: flex;
+  gap: var(--space-3);
+  margin-right: auto;
+}
+
+.masthead__nav a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 3px solid transparent;
+}
+
+.masthead__nav a:hover {
+  border-bottom-color: var(--mist);
+}
+
+.masthead__nav a[aria-current='page'] {
+  border-bottom-color: var(--spot);
+}
+
+.masthead__account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.masthead__name {
+  color: var(--ink-soft);
+}
+
+.page {
+  padding-top: var(--space-4);
+}
+
+.page-head {
+  margin-bottom: var(--space-4);
+}
+
+.display {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+  font-size: var(--text-lede);
+  color: var(--ink-soft);
+}
+
+.quiet {
+  color: var(--ink-soft);
+}
+
+.small {
+  font-size: var(--text-small);
+}
+
+/* ---- buttons -------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--stock);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--mist-soft);
+}
+
+.button--primary {
+  border-color: var(--marquee);
+  background: var(--marquee);
+  color: var(--stock);
+}
+
+.button--primary:hover:not(:disabled) {
+  border-color: var(--marquee-deep);
+  background: var(--marquee-deep);
+}
+
+.button--quiet {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.button--block {
+  width: 100%;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- notices -------------------------------------------------------------- */
+
+.notice {
+  max-width: var(--measure);
+  margin-block: var(--space-2);
+  padding: 0.75rem var(--space-2);
+  border-left: 4px solid var(--marquee);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--stock);
+}
+
+.notice--error {
+  border-left-color: var(--curtain);
+}
+
+.notice--success {
+  border-left-color: var(--go);
+}
+
+/* ---- tickets --------------------------------------------------------------
+ * A ticket is a white shape on the paper background. The two half-circle notches
+ * at the ends of the perforation are cut out with a mask: two layers, each covering
+ * half the height, each transparent inside a circle centred on the perforation.
+ */
+
+.ticket-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ticket {
+  --stub: 16rem;
+  --notch: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  background: var(--stock);
+  border-radius: var(--radius);
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 97%, #000) top / 100% 50.5% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 97%, #000) bottom / 100% 50.5% no-repeat;
+}
+
+.ticket__body {
+  padding: var(--space-3) 1.75rem;
+}
+
+.ticket__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: var(--space-3);
+  border-left: 2px dashed var(--mist);
+}
+
+.ticket__title {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h2);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.ticket__where {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.ticket__when {
+  color: var(--ink-soft);
+}
+
+.ticket__stub-note {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.ticket__price {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h2);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket__seats {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--mist-soft);
+}
+
+.ticket__seats li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--mist-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket--confirmed .ticket__stub {
+  background: color-mix(in srgb, var(--go) 12%, var(--stock));
+  border-left-color: var(--go);
+}
+
+.ticket--void .ticket__title,
+.ticket--void .ticket__price {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* ---- seat picker ---------------------------------------------------------- */
+
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.picker__map {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--stock);
+  border-radius: var(--radius);
+}
+
+.picker__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.live__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--mist);
+}
+
+.live[data-state='live'] .live__dot {
+  background: var(--go);
+}
+
+.live[data-state='reconnecting'] {
+  color: var(--curtain);
+}
+
+.live[data-state='reconnecting'] .live__dot {
+  background: var(--curtain);
+}
+
+.seatmap__stage {
+  width: min(70%, 28rem);
+  margin: 0 auto var(--space-4);
+  padding: 0.5rem 1rem 0.875rem;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: var(--ink);
+  color: var(--paper);
+  font-stretch: 68%;
+  font-weight: 700;
+  font-size: var(--text-lede);
+  text-align: center;
+}
+
+.seatmap__section + .seatmap__section {
+  margin-top: var(--space-4);
+}
+
+.seatmap__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.seatmap__section-head h3 {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h3);
+  line-height: 1.1;
+}
+
+.seatmap__section-head p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+/* Wide sections scroll sideways inside the map instead of shrinking seats below a tappable size. */
+.seatmap__rows {
+  display: grid;
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.seatmap__row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: max-content;
+  margin-inline: auto;
+}
+
+/* Stays pinned while a wide row scrolls sideways, so you never lose track of which row you are in. */
+.seatmap__row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  width: 1.75rem;
+  background: var(--stock);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+/* Four states, told apart by fill and outline as well as colour:
+   ring = available, solid amber = yours, hatched = in a cart, solid grey = sold. */
+.seat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 2px solid var(--marquee);
+  border-radius: 50%;
+  background: var(--stock);
+  color: var(--marquee-deep);
+  font: 600 0.6875rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.seat[data-state='available']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--marquee) 16%, var(--stock));
+}
+
+.seat[data-state='available']:disabled {
+  border-style: dotted;
+  cursor: default;
+}
+
+.seat[data-state='selected'] {
+  border-color: var(--ink);
+  background: var(--spot);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.seat[data-state='held'] {
+  border-color: var(--mist);
+  background: repeating-linear-gradient(45deg, var(--mist) 0 3px, var(--stock) 3px 6px);
+  color: transparent;
+  cursor: not-allowed;
+}
+
+.seat[data-state='sold'] {
+  border-color: var(--mist);
+  background: var(--mist);
+  color: transparent;
+  cursor: not-allowed;
+}
+
+.seat--sample {
+  width: 1rem;
+  height: 1rem;
+  cursor: default;
+}
+
+.cart {
+  position: sticky;
+  top: var(--space-2);
+  /* Above the pinned row labels of the map, which it overlaps when docked on small screens. */
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--stock);
+  border-radius: var(--radius);
+}
+
+.cart .notice {
+  margin-block: 0;
+  padding-inline: 0.75rem;
+  background: var(--paper);
+}
+
+.cart__title {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h3);
+  line-height: 1.1;
+}
+
+.cart__list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--space-2);
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--mist-soft);
+}
+
+.cart__price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.cart__remove {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--marquee-deep);
+  font: inherit;
+  font-size: var(--text-small);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cart__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cart__total strong {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h2);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- waiting room --------------------------------------------------------- */
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  background: var(--stock);
+  border-radius: var(--radius);
+}
+
+.line__position {
+  min-width: 2ch;
+  padding: 0.1em 0.25em;
+  border-radius: var(--radius);
+  background: var(--spot);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(3rem, 12vw, 6rem);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.line__title {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h3);
+  line-height: 1.1;
+}
+
+.line > div {
+  flex: 1 1 16rem;
+}
+
+/* ---- checkout ------------------------------------------------------------- */
+
+.checkout {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 52rem;
+}
+
+.checkout .page-head {
+  margin-bottom: 0;
+}
+
+/* The hold clock is the one loud element in the product. Everything near it stays quiet. */
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-3);
+}
+
+.countdown__digits {
+  padding: 0.08em 0.18em 0.02em;
+  border-radius: var(--radius);
+  background: var(--spot);
+  color: var(--ink);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(5rem, 22vw, 10rem);
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown--urgent .countdown__digits {
+  background: var(--curtain);
+  color: var(--stock);
+}
+
+.countdown__label {
+  max-width: 18ch;
+  padding-bottom: 0.5rem;
+  font-size: var(--text-lede);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pay {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pay > p {
+  max-width: var(--measure);
+}
+
+.pay__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---- messages, organizer, forms ------------------------------------------- */
+
+.messages {
+  margin-top: var(--space-5);
+  max-width: var(--measure);
+}
+
+.messages h2,
+.panel h2,
+.demo-accounts h2 {
+  font-stretch: 68%;
+  font-weight: 800;
+  font-size: var(--text-h3);
+  line-height: 1.1;
+  margin-bottom: var(--space-2);
+}
+
+.messages li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--mist);
+}
+
+.messages time {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.panel {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background: var(--stock);
+  border-radius: var(--radius);
+}
+
+.owned__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--mist-soft);
+}
+
+.owned__item h3 {
+  font-size: var(--text-lede);
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.stats dt {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.stats dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth {
+  max-width: 26rem;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.form--wide {
+  max-width: 56rem;
+}
+
+.form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* A button sitting in a row of labelled fields lines up with the inputs, not the labels. */
+.form__row > .button {
+  margin-top: 1.75rem;
+}
+
+.form__row .field {
+  flex: 1 1 9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--stock);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field--invalid input {
+  border-color: var(--curtain);
+}
+
+.field__help {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.field__error {
+  color: var(--curtain);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.sections {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1.5px solid var(--mist);
+  border-radius: var(--radius);
+}
+
+.sections legend {
+  padding: 0 0.5rem;
+  font-weight: 700;
+}
+
+.sections > .button {
+  justify-self: start;
+}
+
+.check {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  accent-color: var(--marquee);
+}
+
+.check small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.demo-accounts {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--ink);
+}
+
+.demo-accounts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+/* ---- small screens --------------------------------------------------------- */
+
+@media (max-width: 56rem) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The cart follows the thumb: it docks to the bottom edge while the map scrolls behind
+     it, and shrinks to what matters there: the picks as chips, the total, the button. */
+  .cart {
+    top: auto;
+    bottom: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem var(--space-2);
+    padding: var(--space-2);
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .cart > * {
+    grid-column: 1 / -1;
+  }
+
+  .cart > .cart__total {
+    grid-column: 1;
+    justify-content: flex-start;
+    gap: 0.75rem;
+  }
+
+  .cart > .button {
+    grid-column: 2;
+    width: auto;
+  }
+
+  .cart__title,
+  .cart > .small {
+    display: none;
+  }
+
+  .cart__list {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .cart__list li {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.625rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--mist);
+    border-radius: var(--radius);
+    font-size: var(--text-small);
+  }
+}
+
+@media (max-width: 40rem) {
+  .shell {
+    padding-inline: var(--space-2);
+  }
+
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+    mask: none;
+  }
+
+  .ticket__stub {
+    border-left: 0;
+    border-top: 2px dashed var(--mist);
+  }
+
+  .ticket--confirmed .ticket__stub {
+    border-top-color: var(--go);
+  }
+
+  .picker__map {
+    padding: var(--space-2);
+  }
+}

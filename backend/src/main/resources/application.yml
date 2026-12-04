@@ -1,0 +1,137 @@
+# Defaults target local development (docker compose). Every environment-specific value
+# can be overridden with an environment variable, following twelve-factor config.
+
+spring:
+  application:
+    name: seatsurge
+  threads:
+    virtual:
+      # Java 21 virtual threads: each request gets its own cheap thread, so blocking
+      # JDBC/Redis calls no longer tie up a scarce platform thread.
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:seatsurge}?reWriteBatchedInserts=true
+    username: ${DB_USER:seatsurge}
+    password: ${DB_PASSWORD:seatsurge}
+    hikari:
+      # The pool is the real concurrency limit on the database, not the thread count.
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      # Fail fast when the pool is exhausted instead of queueing requests for 30s.
+      connection-timeout: 3000
+  jpa:
+    # Keep transactions (and connections) scoped to the service layer, not the whole HTTP request.
+    open-in-view: false
+    hibernate:
+      # The schema is owned by Flyway migrations. Hibernate never creates or alters tables.
+      ddl-auto: none
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Redis is a fast path, not a dependency: give up quickly and fall back to the database.
+      timeout: 1s
+      connect-timeout: 1s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # acks=all + idempotence: a retried send cannot create a duplicate or reorder a partition.
+      acks: all
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+        max.block.ms: 5000
+    consumer:
+      auto-offset-reset: earliest
+      # Offsets are committed by the listener container after the handler returns,
+      # never on a timer, so a crash mid-handler means redelivery rather than loss.
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+  mvc:
+    problemdetails:
+      # RFC 9457 application/problem+json for framework errors (404, 405, malformed body ...).
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${PORT:8080}
+  # Trust X-Forwarded-* from the reverse proxy in front of the app (nginx, an ingress), so
+  # the client address used for rate limiting is the real one. Tomcat only honours these
+  # headers when the direct peer is on a private network.
+  forward-headers-strategy: native
+  # On SIGTERM stop accepting new requests and let in-flight ones finish (rolling deploys).
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        # Readiness covers what the app cannot serve without. Redis is deliberately left
+        # out: the app degrades without it, and failing readiness would take every pod
+        # out of rotation at once.
+        readiness:
+          include: readinessState,db
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        # Export latency as histogram buckets so Prometheus can compute p95/p99 across instances.
+        http.server.requests: true
+
+logging:
+  pattern:
+    # Adds the request id (see RequestIdFilter) to every log line.
+    level: "%5p [%X{requestId:-}]"
+
+app:
+  security:
+    jwt:
+      # Development default only. Production must inject JWT_SECRET (>= 32 bytes).
+      secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+      ttl: 2h
+      issuer: seatsurge
+  holds:
+    ttl: ${HOLD_TTL:5m}
+    redis-grace: 60s
+    sold-marker-ttl: 30d
+  expiry:
+    interval: 5s
+    batch-size: 100
+  outbox:
+    poll-interval: 500ms
+    batch-size: 200
+    retention: 7d
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:dev-only-webhook-secret}
+    webhook-tolerance: 5m
+    mock-gateway-enabled: ${MOCK_GATEWAY_ENABLED:true}
+  waiting-room:
+    tick: 1s
+    admit-per-tick: ${WAITING_ROOM_ADMIT_PER_TICK:25}
+    admission-ttl: 10m
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    holds:
+      capacity: 10
+      refill-per-second: 2
+    auth:
+      capacity: 10
+      refill-per-second: 0.5
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  demo:
+    seed: ${DEMO_SEED:true}

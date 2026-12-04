@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seatsurge-frontend
+  labels:
+    app: seatsurge-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: seatsurge-frontend
+  template:
+    metadata:
+      labels:
+        app: seatsurge-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: seatsurge-frontend
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: API_UPSTREAM
+              value: seatsurge-backend:8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seatsurge-frontend
+spec:
+  selector:
+    app: seatsurge-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

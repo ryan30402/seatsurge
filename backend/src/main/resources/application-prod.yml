@@ -1,0 +1,23 @@
+# Activated with SPRING_PROFILES_ACTIVE=prod (see deploy/k8s).
+# No secret has a default here: a missing variable fails startup instead of silently
+# running with a development key.
+
+logging:
+  structured:
+    format:
+      # One JSON object per line (Elastic Common Schema), ready for Loki / ELK / CloudWatch.
+      console: ecs
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+    mock-gateway-enabled: false
+  demo:
+    seed: false
+
+springdoc:
+  swagger-ui:
+    enabled: false

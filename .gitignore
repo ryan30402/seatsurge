@@ -1,0 +1,23 @@
+# Java / Maven
+backend/target/
+*.class
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local environment overrides and secrets: never committed
+.env
+.env.*
+!.env.example
+deploy/k8s/secret.yaml
+
+# Personal study notes: kept locally, not in the repo
+docs/TECH_GUIDE.zh-TW.md
